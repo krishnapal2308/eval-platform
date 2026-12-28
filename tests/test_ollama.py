@@ -46,7 +46,14 @@ async def test_request_and_response_mapping() -> None:
         "model": "m",
         "prompt": "p",
         "stream": False,
-        "options": {"temperature": 0.5, "seed": 3, "num_predict": 9},
+        "truncate": False,
+        "shift": False,
+        "options": {
+            "temperature": 0.5,
+            "seed": 3,
+            "num_predict": 9,
+            "num_ctx": 8192,
+        },
         "format": schema,
     }
     assert (response.text, response.prompt_tokens) == ("hi", 5)

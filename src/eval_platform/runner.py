@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from eval_platform.llm import GenerateParams, LLMClient, LLMError, Response
 from eval_platform.models import LLMCache, Output, Run, Target, TestCase
@@ -108,11 +108,13 @@ async def execute_run(
     async def answer(case_id: int, prompt: str) -> None:
         async with slots:
             key = cache_key(client.model, prompt, params)
-            response = await _read_cache(engine, key)
+            response = await read_cache(engine, key)
             cache_hit = response is not None
             if response is None:
                 try:
-                    response = await _generate(client, prompt, params, bucket, config)
+                    response = await generate_with_retries(
+                        client, prompt, params, bucket, config
+                    )
                 except LLMError as error:
                     logger.warning("test case %s failed: %s", case_id, error)
                     summary.failures[case_id] = str(error)
@@ -137,7 +139,7 @@ async def execute_run(
     return summary
 
 
-async def _generate(
+async def generate_with_retries(
     client: LLMClient,
     prompt: str,
     params: GenerateParams,
@@ -157,12 +159,20 @@ async def _generate(
         attempt += 1
 
 
-async def _read_cache(engine: AsyncEngine, key: str) -> Response | None:
+async def read_cache(engine: AsyncEngine, key: str) -> Response | None:
     async with engine.connect() as conn:
         saved = (
             await conn.execute(select(LLMCache.response).where(LLMCache.key == key))
         ).scalar_one_or_none()
     return None if saved is None else Response(**saved)
+
+
+async def write_cache(conn: AsyncConnection, key: str, response: Response) -> None:
+    await conn.execute(
+        insert(LLMCache)
+        .values(key=key, response=asdict(response))
+        .on_conflict_do_nothing()
+    )
 
 
 async def _save(
@@ -176,11 +186,7 @@ async def _save(
     """Save the output and its cache entry together, or neither."""
     async with engine.begin() as conn:
         if not cache_hit:
-            await conn.execute(
-                insert(LLMCache)
-                .values(key=key, response=asdict(response))
-                .on_conflict_do_nothing()
-            )
+            await write_cache(conn, key, response)
         await conn.execute(
             insert(Output)
             .values(

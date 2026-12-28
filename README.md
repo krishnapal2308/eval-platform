@@ -29,6 +29,17 @@ uv run evals dataset import tests/data/mt_bench_sample.jsonl
 
 The file holds one JSON object per line. Importing the same content again reuses the existing version.
 
+## Judge answers with a local model
+
+```sh
+ollama pull qwen2.5:7b
+uv run python scripts/judge_mt_bench.py --pairs 200 --outputs 48
+```
+
+Compares pairs of MT-Bench answers in both orders and reports how often the verdict changes. Takes about 30 minutes on an Apple M5, and can be stopped and restarted.
+
 ## Attribution
 
 `tests/data/mt_bench_sample.jsonl` holds 8 unmodified questions from MT-Bench, part of [FastChat](https://github.com/lm-sys/FastChat) (Apache License 2.0).
+
+The judging script downloads [MT-Bench human judgments](https://huggingface.co/datasets/lmsys/mt_bench_human_judgments) by LMSYS (CC-BY-4.0). They are not stored in this repo.

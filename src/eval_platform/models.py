@@ -141,6 +141,34 @@ class Score(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class PairwiseJudgment(Base):
+    """An LLM judge's comparison of two answers to the same test case.
+
+    The judge is asked twice, with the answers swapped the second time. All three
+    verdicts name the output, not the position it was shown in.
+    """
+
+    __tablename__ = "pairwise_judgments"
+    __table_args__ = (
+        UniqueConstraint("scorer_id", "output_a_id", "output_b_id"),
+        # One fixed order, so the same pair can't be stored twice.
+        CheckConstraint("output_a_id < output_b_id", name="order"),
+        CheckConstraint("verdict IN ('a', 'b', 'tie')", name="verdict"),
+        CheckConstraint("first_verdict IN ('a', 'b', 'tie')", name="first_verdict"),
+        CheckConstraint("swapped_verdict IN ('a', 'b', 'tie')", name="swapped_verdict"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scorer_id: Mapped[int] = mapped_column(ForeignKey("scorers.id"))
+    output_a_id: Mapped[int] = mapped_column(ForeignKey("outputs.id"), index=True)
+    output_b_id: Mapped[int] = mapped_column(ForeignKey("outputs.id"), index=True)
+    verdict: Mapped[str]  # a tie if the two below disagree
+    first_verdict: Mapped[str]  # with a shown first
+    swapped_verdict: Mapped[str]  # with b shown first
+    details: Mapped[dict[str, Any]]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class HumanLabel(Base):
     """A person's rating of one output, or their preference between two.
 

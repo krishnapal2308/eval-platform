@@ -2,12 +2,12 @@ import asyncio
 import sys
 import time
 from collections import Counter
-from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
-from sqlalchemy import insert, select, text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from conftest import run_query
+from sqlalchemy import insert, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from eval_platform.datasets import import_dataset
 from eval_platform.fake_llm import FakeLLM
@@ -31,13 +31,6 @@ FAST = RunnerConfig(
 )
 
 
-@pytest.fixture
-async def engine(db: str) -> AsyncIterator[AsyncEngine]:
-    engine = create_async_engine(db)
-    yield engine
-    await engine.dispose()
-
-
 async def create_run(
     engine: AsyncEngine, cases: int, template: str = "Q: {question}"
 ) -> int:
@@ -58,11 +51,6 @@ async def create_run(
             dataset_version_id=version.version_id, target_id=target_id
         )
         return (await session.execute(new_run.returning(Run.id))).scalar_one()
-
-
-async def query(engine: AsyncEngine, sql: str) -> list[tuple[object, ...]]:
-    async with engine.connect() as conn:
-        return [tuple(row) for row in await conn.execute(text(sql))]
 
 
 class RecordingLLM:
@@ -122,7 +110,7 @@ async def test_killed_run_resumes_without_losing_or_repeating_outputs(
             assert process.returncode is None, "finished or crashed before the kill"
             assert time.monotonic() < deadline
             await asyncio.sleep(0.05)
-            [(saved,)] = await query(engine, count)  # type: ignore[assignment]
+            [(saved,)] = await run_query(engine, count)  # type: ignore[assignment]
     finally:
         if process.returncode is None:
             process.kill()  # SIGKILL: no chance to clean up
@@ -132,7 +120,7 @@ async def test_killed_run_resumes_without_losing_or_repeating_outputs(
 
     assert cases / 2 <= summary.skipped < cases
     assert summary.skipped + summary.saved == cases
-    assert await query(
+    assert await run_query(
         engine,
         "SELECT count(*), count(DISTINCT test_case_id),"
         " (SELECT status FROM runs) FROM outputs",
@@ -145,11 +133,11 @@ async def test_killed_run_resumes_without_losing_or_repeating_outputs(
 
     assert (second.saved, second.cache_hits) == (cases, cases)
     assert not client.calls
-    assert await query(
+    assert await run_query(
         engine,
         f"SELECT count(*) FROM outputs WHERE run_id = {second_run_id} AND cache_hit",
     ) == [(cases,)]
-    assert await query(
+    assert await run_query(
         engine,
         "SELECT count(*) FROM outputs a JOIN outputs b USING (test_case_id)"
         " WHERE a.run_id < b.run_id AND a.text <> b.text",
@@ -163,7 +151,7 @@ async def test_two_runners_on_one_run_save_no_duplicates(engine: AsyncEngine) ->
         *(execute_run(engine, run_id, RecordingLLM(), FAST) for _ in range(2))
     )
 
-    assert await query(engine, "SELECT count(*) FROM outputs") == [(200,)]
+    assert await run_query(engine, "SELECT count(*) FROM outputs") == [(200,)]
 
 
 async def test_prompt_is_filled_in_and_concurrency_is_capped(
@@ -199,12 +187,12 @@ async def test_failed_cases_are_tried_again_on_resume(
 
     assert len(failed.failures) == 3
     assert set(client.calls.values()) == {calls}
-    assert await query(engine, "SELECT status FROM runs") == [("failed",)]
+    assert await run_query(engine, "SELECT status FROM runs") == [("failed",)]
 
     resumed = await execute_run(engine, run_id, client, FAST)
 
     assert resumed.saved == 3
-    assert await query(engine, "SELECT status FROM runs") == [("completed",)]
+    assert await run_query(engine, "SELECT status FROM runs") == [("completed",)]
 
 
 async def test_rate_limit_includes_retries(engine: AsyncEngine) -> None:
@@ -226,7 +214,7 @@ async def test_bad_template_fails_before_any_call(engine: AsyncEngine) -> None:
         await execute_run(engine, run_id, client, FAST)
 
     assert not client.calls
-    assert await query(engine, "SELECT status FROM runs") == [("pending",)]
+    assert await run_query(engine, "SELECT status FROM runs") == [("pending",)]
 
 
 def test_backoff_doubles_up_to_the_cap() -> None:

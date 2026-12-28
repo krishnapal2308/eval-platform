@@ -10,21 +10,30 @@ class OllamaClient:
     """Calls one Ollama model. The caller creates and closes the HTTP client."""
 
     def __init__(
-        self, http: httpx2.AsyncClient, model: str, timeout_seconds: float = 120
+        self,
+        http: httpx2.AsyncClient,
+        model: str,
+        timeout_seconds: float = 120,
+        context_tokens: int = 8192,
     ) -> None:
         self.model = model
         self._http = http
         self._timeout_seconds = timeout_seconds
+        self._context_tokens = context_tokens
 
     async def generate(self, prompt: str, params: GenerateParams) -> Response:
         body = {
             "model": self.model,
             "prompt": prompt,
             "stream": False,
+            # By default Ollama silently shortens a prompt that's too long.
+            "truncate": False,
+            "shift": False,
             "options": {
                 "temperature": params.temperature,
                 "seed": params.seed,
                 "num_predict": params.max_tokens,
+                "num_ctx": self._context_tokens,
             },
         }
         if params.json_schema is not None:

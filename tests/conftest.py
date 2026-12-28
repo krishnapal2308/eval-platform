@@ -1,12 +1,12 @@
 import asyncio
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import make_url, text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from eval_platform.db import database_url
 from eval_platform.models import Base
@@ -30,6 +30,11 @@ def run_sql(url: str, *statements: str) -> list[tuple[object, ...]]:
             await engine.dispose()
 
     return asyncio.run(run())
+
+
+async def run_query(engine: AsyncEngine, sql: str) -> list[tuple[object, ...]]:
+    async with engine.connect() as conn:
+        return [tuple(row) for row in await conn.execute(text(sql))]
 
 
 @pytest.fixture
@@ -65,3 +70,10 @@ def db(migrated_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     tables = ", ".join(Base.metadata.tables)
     run_sql(migrated_url, f"TRUNCATE {tables} RESTART IDENTITY")
     return migrated_url
+
+
+@pytest.fixture
+async def engine(db: str) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(db)
+    yield engine
+    await engine.dispose()

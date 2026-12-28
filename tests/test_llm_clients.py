@@ -7,7 +7,7 @@ import httpx2
 import pytest
 
 from eval_platform.fake_llm import FakeLLM
-from eval_platform.llm import GenerateParams, LLMClient
+from eval_platform.llm import GenerateParams, LLMClient, LLMError
 from eval_platform.ollama import OllamaClient
 
 pytestmark = pytest.mark.anyio
@@ -76,3 +76,10 @@ async def test_json_schema_shapes_the_reply(client: LLMClient) -> None:
     assert reply.keys() == {"verdict", "score"}
     assert reply["verdict"] in ("good", "bad")
     assert isinstance(reply["score"], int)
+
+
+@pytest.mark.parametrize("client", ["ollama"], indirect=True)
+async def test_ollama_rejects_a_prompt_that_does_not_fit(client: LLMClient) -> None:
+    with pytest.raises(LLMError, match="exceeds the available context") as caught:
+        await client.generate("apple " * 10_000, GenerateParams())
+    assert not caught.value.retryable
