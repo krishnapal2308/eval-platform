@@ -32,6 +32,12 @@ def run_sql(url: str, *statements: str) -> list[tuple[object, ...]]:
     return asyncio.run(run())
 
 
+@pytest.fixture
+def anyio_backend() -> str:
+    """Run tests marked anyio on asyncio."""
+    return "asyncio"
+
+
 @pytest.fixture(scope="session")
 def alembic_config() -> Config:
     return Config(toml_file=ROOT / "pyproject.toml")

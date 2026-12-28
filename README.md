@@ -17,6 +17,8 @@ curl localhost:8000/health
 uv run pytest
 ```
 
+Tests against a real model need [Ollama](https://ollama.com) and `ollama pull llama3.2:1b`. Without them, those tests are skipped.
+
 After changing code, rebuild the API container with `docker compose up -d --build --wait`.
 
 ## Import a dataset
