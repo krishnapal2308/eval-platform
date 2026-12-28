@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     MetaData,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -111,7 +112,8 @@ class Output(Base):
     run_id: Mapped[int] = mapped_column(ForeignKey("runs.id"))
     test_case_id: Mapped[int] = mapped_column(ForeignKey("test_cases.id"), index=True)
     text: Mapped[str]
-    latency_ms: Mapped[int]
+    latency_ms: Mapped[int]  # of the original call, if this came from the cache
+    cache_hit: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
