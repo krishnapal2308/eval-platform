@@ -4,11 +4,16 @@ version = "0.1.0"
 description = "Run, score and compare LLM evaluations"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.168.4",
     "sqlalchemy[asyncio]>=2.1.10",
+    "typer>=0.30.2",
     "uvicorn>=0.58.0",
 ]
+
+[project.scripts]
+evals = "eval_platform.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.11.25,<0.12"]
@@ -25,6 +30,9 @@ files = ["src", "tests"]
 [tool.pytest]
 strict = true
 testpaths = ["tests"]
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
 
 [dependency-groups]
 dev = [

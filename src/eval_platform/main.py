@@ -1,5 +1,4 @@
 import asyncio
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -8,17 +7,16 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-# Matches the Postgres service in docker-compose.yml.
-LOCAL_DATABASE_URL = "postgresql+asyncpg://eval:eval@localhost:5432/eval"
+from eval_platform.db import database_url
+
 HEALTH_TIMEOUT_SECONDS = 2
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Create one database engine at startup and close it at shutdown."""
-    url = os.environ.get("DATABASE_URL", LOCAL_DATABASE_URL)
     # pre_ping replaces pooled connections that died, e.g. after a Postgres restart.
-    engine = create_async_engine(url, pool_pre_ping=True)
+    engine = create_async_engine(database_url(), pool_pre_ping=True)
     app.state.engine = engine
     yield
     await engine.dispose()
