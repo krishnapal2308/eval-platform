@@ -9,6 +9,7 @@ from typing import Any
 
 from sqlalchemy import Subquery, select
 from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.orm import aliased
 
 from eval_platform.bootstrap import bootstrap_interval
 from eval_platform.models import Output, Run, Score, TestCase
@@ -20,7 +21,7 @@ class ComparisonError(Exception):
 
 @dataclass(frozen=True)
 class CaseScores:
-    case_id: int
+    case_number: int  # its row in the dataset, counting from 1
     tags: frozenset[str]
     before: float | None  # None if this run has no score for the case
     after: float | None
@@ -28,7 +29,7 @@ class CaseScores:
 
 @dataclass(frozen=True)
 class CaseChange:
-    case_id: int
+    case_number: int
     tags: frozenset[str]
     before: float
     after: float
@@ -53,7 +54,7 @@ class Comparison:
     overall: MeanChange
     by_tag: dict[str, MeanChange]
     regressions: list[CaseChange]  # biggest drop first
-    only_before: list[int]  # ids of cases with a score in just one of the runs
+    only_before: list[int]  # cases with a score in just one of the runs
     only_after: list[int]
     unscored: int  # cases with no score in either run
 
@@ -70,11 +71,13 @@ def compare_scores(cases: Sequence[CaseScores]) -> Comparison:
     only_before, only_after = [], []
     for case in cases:
         if case.before is not None and case.after is not None:
-            matched.append(CaseChange(case.case_id, case.tags, case.before, case.after))
+            matched.append(
+                CaseChange(case.case_number, case.tags, case.before, case.after)
+            )
         elif case.before is not None:
-            only_before.append(case.case_id)
+            only_before.append(case.case_number)
         elif case.after is not None:
-            only_after.append(case.case_id)
+            only_after.append(case.case_number)
     if not matched:
         raise ComparisonError(
             "no case has a score in both runs; score both with this scorer first"
@@ -89,7 +92,7 @@ def compare_scores(cases: Sequence[CaseScores]) -> Comparison:
         by_tag={tag: _mean_change(tagged[tag]) for tag in sorted(tagged)},
         regressions=sorted(
             (case for case in matched if case.change < 0),
-            key=lambda case: (case.change, case.case_id),
+            key=lambda case: (case.change, case.case_number),
         ),
         only_before=only_before,
         only_after=only_after,
@@ -97,11 +100,11 @@ def compare_scores(cases: Sequence[CaseScores]) -> Comparison:
     )
 
 
-def _tags(case_id: int, data: dict[str, Any]) -> frozenset[str]:
+def _tags(case_number: int, data: dict[str, Any]) -> frozenset[str]:
     """A case's "tags" list, plus its "category" as MT-Bench has it."""
     tags = data.get("tags") or []
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
-        raise ComparisonError(f'case {case_id}: "tags" must be a list of strings')
+        raise ComparisonError(f'case {case_number}: "tags" must be a list of strings')
     category = data.get("category")
     return frozenset(tags + ([category] if isinstance(category, str) else []))
 
@@ -134,7 +137,7 @@ async def compare_runs(
             raise ComparisonError("the runs used different dataset versions")
         rows = await conn.execute(
             select(
-                TestCase.id,
+                TestCase.position,
                 TestCase.data,
                 before.c.value.label("before"),
                 after.c.value.label("after"),
@@ -145,8 +148,47 @@ async def compare_runs(
             .order_by(TestCase.position)
         )
         cases = [
-            CaseScores(row.id, _tags(row.id, row.data), row.before, row.after)
+            CaseScores(
+                row.position + 1,
+                _tags(row.position + 1, row.data),
+                row.before,
+                row.after,
+            )
             for row in rows
         ]
     # Resampling is pure computation, so keep it off the event loop.
     return await asyncio.to_thread(compare_scores, cases)
+
+
+@dataclass(frozen=True)
+class CaseAnswers:
+    data: dict[str, Any]
+    before: str
+    after: str
+
+
+async def load_answers(
+    engine: AsyncEngine, baseline_id: int, candidate_id: int, case_numbers: list[int]
+) -> dict[int, CaseAnswers]:
+    """What both runs answered for the given cases, by case number."""
+    before, after = aliased(Output), aliased(Output)
+    async with engine.connect() as conn:
+        rows = await conn.execute(
+            select(
+                TestCase.position,
+                TestCase.data,
+                before.text.label("before"),
+                after.text.label("after"),
+            )
+            .join(before, before.test_case_id == TestCase.id)
+            .join(after, after.test_case_id == TestCase.id)
+            .where(
+                before.run_id == baseline_id,
+                after.run_id == candidate_id,
+                TestCase.position.in_([number - 1 for number in case_numbers]),
+            )
+        )
+        return {
+            row.position + 1: CaseAnswers(row.data, row.before, row.after)
+            for row in rows
+        }

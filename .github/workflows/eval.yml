@@ -1,0 +1,127 @@
+name: Eval gate
+
+# On a pull request: run the suite with main's prompt and with the new one, comment the
+# comparison, and fail if the gate fails. On main: only fill the cache, because a pull
+# request can read main's cache but not another pull request's.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write # to comment; GitHub makes this read-only for forks
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OLLAMA_VERSION: v0.40.26
+  OLLAMA_SHA256: af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d
+  SUITE: suites/demo/suite.yaml
+  BASELINE: suites/demo/baseline.yaml
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the commit under test and main's latest, its first parent
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.11.25"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: docker compose up -d --wait postgres
+      - run: uv run alembic upgrade head
+
+      # The gate and scorer also come from this file, so a pull request can't loosen
+      # its own gate.
+      - name: Get main's suite
+        if: github.event_name == 'pull_request'
+        run: git show "HEAD^1:$SUITE" > "$BASELINE"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/ollama
+          key: ollama-${{ env.OLLAMA_VERSION }}-${{ hashFiles('suites/**/*.yaml') }}
+          restore-keys: ollama-${{ env.OLLAMA_VERSION }}-
+      - name: Install Ollama
+        run: |
+          if [ ! -x ~/ollama/bin/ollama ]; then
+            curl -fsSL --retry 3 -o ollama.tar.zst "https://github.com/ollama/ollama/releases/download/$OLLAMA_VERSION/ollama-linux-amd64.tar.zst"
+            echo "$OLLAMA_SHA256  ollama.tar.zst" | sha256sum --check
+            mkdir -p ~/ollama
+            # The runner has no GPU, and the GPU libraries are most of the download.
+            tar --zstd -xf ollama.tar.zst -C ~/ollama --exclude='*cuda*' --exclude='*vulkan*'
+            rm ollama.tar.zst
+          fi
+      - name: Start Ollama and get the models
+        run: |
+          OLLAMA_MODELS=~/ollama/models nohup ~/ollama/bin/ollama serve > ollama.log 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:11434/api/version
+          for file in "$SUITE" "$BASELINE"; do
+            if [ -f "$file" ]; then ~/ollama/bin/ollama pull "$(yq .model "$file")"; fi
+          done
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: llm-cache.sql
+          key: llm-${{ env.OLLAMA_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: llm-${{ env.OLLAMA_VERSION }}-
+      - name: Load saved model replies
+        run: |
+          if [ -f llm-cache.sql ]; then
+            docker compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U eval -d eval < llm-cache.sql
+          fi
+
+      - name: Run the suite
+        id: run
+        run: |
+          if [ -f "$BASELINE" ]; then
+            baseline=$(uv run evals run "$BASELINE")
+            echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+          fi
+          candidate=$(uv run evals run "$SUITE")
+          echo "candidate=$candidate" >> "$GITHUB_OUTPUT"
+
+      # Before the gate, so that replies are kept even if it fails.
+      - run: docker compose exec -T postgres pg_dump -U eval -d eval --data-only -t llm_cache > llm-cache.sql
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: llm-cache.sql
+          key: llm-${{ env.OLLAMA_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Compare
+        id: compare
+        if: github.event_name == 'pull_request'
+        env:
+          OLD: ${{ steps.run.outputs.baseline }}
+          NEW: ${{ steps.run.outputs.candidate }}
+        run: |
+          code=0
+          uv run evals compare "$OLD" "$NEW" --suite "$BASELINE" > report.md || code=$?
+          if [ "$code" -gt 1 ]; then
+            echo "## Eval gate: couldn't compare the runs ❌" > report.md
+            echo "See the workflow log for the reason." >> report.md
+          fi
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md --edit-last --create-if-none
+      - name: Pass or fail
+        if: github.event_name == 'pull_request'
+        env:
+          CODE: ${{ steps.compare.outputs.code }}
+        run: exit "$CODE"
+
+      - if: failure()
+        run: tail -50 ollama.log || true

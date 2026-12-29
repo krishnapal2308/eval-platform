@@ -134,7 +134,7 @@ def test_breakdown_by_tag_and_order_of_regressions() -> None:
         "hard": (1, -1.0),
         "maths": (2, -0.75),
     }
-    assert [case.case_id for case in comparison.regressions] == [2, 1, 4]
+    assert [case.case_number for case in comparison.regressions] == [2, 1, 4]
 
 
 def test_noise_alone_rarely_fails_the_gate() -> None:
@@ -254,8 +254,8 @@ async def test_compare_runs(engine: AsyncEngine) -> None:
         "maths": 0.5,
     }
     [worse] = comparison.regressions
-    assert (worse.before, worse.after) == (1.0, 0.0)
-    assert (len(comparison.only_before), comparison.only_after) == (1, [])
+    assert (worse.case_number, worse.before, worse.after) == (1, 1.0, 0.0)
+    assert (comparison.only_before, comparison.only_after) == ([4], [])
 
     same = await compare_runs(engine, old, old, scorer_id=1)
     assert same.overall.mean == same.overall.low == same.overall.high == 0

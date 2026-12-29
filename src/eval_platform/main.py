@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from eval_platform.db import database_url
+from eval_platform.web import router
 
 HEALTH_TIMEOUT_SECONDS = 2
 
@@ -23,6 +24,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Eval Platform", lifespan=lifespan)
+app.include_router(router)
 
 
 @app.get("/health")

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Run {{ candidate }} against {{ baseline }}{% endblock %}
+{% macro change_row(name, change) %}
+<tr><td>{{ name }}</td><td class="number">{{ change.cases }}</td>
+<td class="number {% if change.high < 0 %}bad{% elif change.low > 0 %}good{% endif %}">{{ "%+.3f"|format(change.mean) }}</td>
+<td class="number">{{ "%+.3f"|format(change.low) }} to {{ "%+.3f"|format(change.high) }}</td></tr>
+{% endmacro %}
+{% block content %}
+<h1>Run {{ candidate }} against baseline {{ baseline }}</h1>
+{% if error %}
+<p class="bad">Can't compare them: {{ error }}.</p>
+{% else %}
+<p class="muted">Coloured changes are clear ones: their 95% interval doesn't include 0.</p>
+<div class="scroll"><table>
+<tr><th>Cases</th><th class="number">Compared</th><th class="number">Change in score</th><th class="number">95% interval</th></tr>
+{{ change_row("All", comparison.overall) }}
+{% for tag, change in comparison.by_tag.items() %}{{ change_row(tag, change) }}{% endfor %}
+</table></div>
+{% if comparison.only_before %}<p class="bad">No score in the new run for cases {{ comparison.only_before|join(", ") }}.</p>{% endif %}
+{% if comparison.only_after %}<p class="bad">No score in the baseline for cases {{ comparison.only_after|join(", ") }}.</p>{% endif %}
+{% if comparison.unscored %}<p class="muted">{{ comparison.unscored }} cases have no score in either run.</p>{% endif %}
+<h2>Cases that got worse ({{ comparison.regressions|length }})</h2>
+{% if worst %}
+{% if worst|length < comparison.regressions|length %}<p class="muted">The {{ worst|length }} biggest drops.</p>{% endif %}
+<div class="scroll"><table>
+<tr><th class="number">Case</th><th class="number">Score</th><th>Input</th><th>Before</th><th>After</th></tr>
+{% for case in worst %}{% set answer = answers[case.case_number] %}
+<tr><td class="number">{{ case.case_number }}</td><td class="number">{{ "%.2f"|format(case.before) }} → {{ "%.2f"|format(case.after) }}</td>
+<td class="answer">{{ case_text(answer) }}</td><td class="answer">{{ answer.before }}</td><td class="answer">{{ answer.after }}</td></tr>
+{% endfor %}
+</table></div>
+{% else %}<p>None.</p>{% endif %}
+{% endif %}
+{% endblock %}

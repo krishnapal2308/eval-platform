@@ -1,0 +1,15 @@
+# Run by .github/workflows/eval.yml on every pull request.
+dataset: questions.jsonl
+model: llama3.2:1b
+prompt: |-
+  Answer the question with only the answer: one word or number, no explanation.
+
+  Question: {question}
+  Answer:
+max_tokens: 32
+scorer: normalised_match
+settings:
+  expected: "{answer}"
+gate:
+  max_drop: 0.02
+  critical_tag: critical

@@ -56,7 +56,7 @@ def check_gate(comparison: Comparison, config: GateConfig) -> GateResult:
 
     if config.critical_tag is not None:
         worse = [
-            case.case_id
+            case.case_number
             for case in comparison.regressions
             if config.critical_tag in case.tags
         ]

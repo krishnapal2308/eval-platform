@@ -8,9 +8,13 @@ change a prompt because of what it shows. Safe to stop and start again.
 
 import argparse
 import asyncio
+import json
 import logging
 import time
 from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import httpx2
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -40,6 +44,7 @@ PROMPTS = {prompt.version: prompt for prompt in (PAIRWISE_V1, PAIRWISE_V2)}
 SPLITS = {"dev": slice(0, 200), "test": slice(200, 500)}
 
 Statistic = Callable[[list[CalibrationPair]], float]
+Raters = Callable[[list[CalibrationPair]], Verdicts]
 
 
 def with_judge(measure: Callable[[Verdicts], float], scorer_id: int) -> Statistic:
@@ -64,6 +69,27 @@ def show(name: str, pairs: list[CalibrationPair], statistic: Statistic) -> None:
     print(f"  {name:<24}{statistic(pairs):7.3f}   [{low:.3f}, {high:.3f}]")
 
 
+def table(
+    title: str, pairs: list[CalibrationPair], columns: dict[str, Raters]
+) -> dict[str, Any]:
+    """One table of the saved report. A column turns pairs into two raters' verdicts."""
+
+    def cell(measure: Callable[[Verdicts], float], raters: Raters) -> list[float]:
+        def statistic(sample: list[CalibrationPair]) -> float:
+            return measure(raters(sample))
+
+        return [statistic(pairs), *question_interval(pairs, statistic)]
+
+    return {
+        "title": title,
+        "columns": list(columns),
+        "rows": [
+            {"measure": name, "values": [cell(measure, v) for v in columns.values()]}
+            for name, measure in MEASURES.items()
+        ],
+    }
+
+
 def longer_wins(verdicts: Iterable[tuple[str | None, int]]) -> str:
     decided = [(v, by) for v, by in verdicts if v in ("a", "b") and by != 0]
     longer = sum((v == "a") == (by > 0) for v, by in decided)
@@ -75,6 +101,7 @@ async def main() -> None:
     parser.add_argument("--model", default="qwen2.5:7b")
     parser.add_argument("--split", choices=SPLITS, required=True)
     parser.add_argument("--prompts", choices=PROMPTS, nargs="+", required=True)
+    parser.add_argument("--save", type=Path, help="also save the tables as JSON")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
 
@@ -129,6 +156,38 @@ async def main() -> None:
             after = with_judge(measure, scorer_ids[new])
             show(name, pairs, lambda s, a=after, b=before: a(s) - b(s))  # type: ignore[misc]
     await engine.dispose()
+
+    if args.save:
+
+        def against_majority(scorer_id: int) -> Raters:
+            return lambda sample: [
+                (pair.judged[scorer_id], pair.human) for pair in sample if pair.human
+            ]
+
+        def against_each_vote(scorer_id: int) -> Raters:
+            return lambda sample: [
+                (pair.judged[scorer_id], vote) for pair in sample for vote in pair.votes
+            ]
+
+        report = {
+            "date": datetime.now(UTC).date().isoformat(),
+            "model": args.model,
+            "pairs": len(voted),
+            "tables": [
+                table(
+                    f"Against the majority vote ({len(pairs)} pairs have one)",
+                    pairs,
+                    {f"Prompt {v}": against_majority(i) for v, i in scorer_ids.items()},
+                ),
+                table(
+                    "Against each single vote, next to two people",
+                    voted,
+                    {f"Prompt {v}": against_each_vote(i) for v, i in scorer_ids.items()}
+                    | {"Two people": human_verdicts},
+                ),
+            ],
+        }
+        args.save.write_text(json.dumps(report, indent=2) + "\n", "utf-8")  # noqa: ASYNC240
 
 
 asyncio.run(main())

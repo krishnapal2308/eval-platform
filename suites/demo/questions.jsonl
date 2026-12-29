@@ -1,0 +1,100 @@
+{"question": "What is the capital of France?", "answer": "Paris", "category": "geography", "tags": ["critical"]}
+{"question": "What is the capital of Japan?", "answer": "Tokyo", "category": "geography", "tags": ["critical"]}
+{"question": "What is the capital of Italy?", "answer": "Rome", "category": "geography", "tags": ["critical"]}
+{"question": "What is the capital of Spain?", "answer": "Madrid", "category": "geography", "tags": ["critical"]}
+{"question": "What is the capital of Germany?", "answer": "Berlin", "category": "geography", "tags": ["critical"]}
+{"question": "What is the capital of Egypt?", "answer": "Cairo", "category": "geography"}
+{"question": "What is the capital of Kenya?", "answer": "Nairobi", "category": "geography"}
+{"question": "What is the capital of Peru?", "answer": "Lima", "category": "geography"}
+{"question": "What is the capital of Norway?", "answer": "Oslo", "category": "geography"}
+{"question": "What is the capital of Greece?", "answer": "Athens", "category": "geography"}
+{"question": "What is the capital of Cuba?", "answer": "Havana", "category": "geography"}
+{"question": "What is the capital of Portugal?", "answer": "Lisbon", "category": "geography"}
+{"question": "What is the capital of Poland?", "answer": "Warsaw", "category": "geography"}
+{"question": "What is the capital of Austria?", "answer": "Vienna", "category": "geography"}
+{"question": "What is the capital of Ireland?", "answer": "Dublin", "category": "geography"}
+{"question": "What is the capital of Thailand?", "answer": "Bangkok", "category": "geography"}
+{"question": "What is the capital of Canada?", "answer": "Ottawa", "category": "geography"}
+{"question": "What is the capital of Australia?", "answer": "Canberra", "category": "geography"}
+{"question": "What is the capital of Hungary?", "answer": "Budapest", "category": "geography"}
+{"question": "What is the capital of Finland?", "answer": "Helsinki", "category": "geography"}
+{"question": "What is 9 + 20?", "answer": "29", "category": "arithmetic", "tags": ["critical"]}
+{"question": "What is 19 + 6?", "answer": "25", "category": "arithmetic", "tags": ["critical"]}
+{"question": "What is 13 + 17?", "answer": "30", "category": "arithmetic", "tags": ["critical"]}
+{"question": "What is 20 + 4?", "answer": "24", "category": "arithmetic"}
+{"question": "What is 2 + 17?", "answer": "19", "category": "arithmetic"}
+{"question": "What is 10 + 19?", "answer": "29", "category": "arithmetic"}
+{"question": "What is 9 + 8?", "answer": "17", "category": "arithmetic"}
+{"question": "What is 17 + 19?", "answer": "36", "category": "arithmetic"}
+{"question": "What is 19 + 17?", "answer": "36", "category": "arithmetic"}
+{"question": "What is 14 + 6?", "answer": "20", "category": "arithmetic"}
+{"question": "What is 34 - 6?", "answer": "28", "category": "arithmetic"}
+{"question": "What is 53 - 14?", "answer": "39", "category": "arithmetic"}
+{"question": "What is 20 - 4?", "answer": "16", "category": "arithmetic"}
+{"question": "What is 30 - 3?", "answer": "27", "category": "arithmetic"}
+{"question": "What is 39 - 2?", "answer": "37", "category": "arithmetic"}
+{"question": "What is 6 x 9?", "answer": "54", "category": "arithmetic"}
+{"question": "What is 8 x 8?", "answer": "64", "category": "arithmetic"}
+{"question": "What is 8 x 9?", "answer": "72", "category": "arithmetic"}
+{"question": "What is 4 x 7?", "answer": "28", "category": "arithmetic"}
+{"question": "What is 3 x 2?", "answer": "6", "category": "arithmetic"}
+{"question": "Maya lives in Oslo and works as a baker. Which city does Maya live in?", "answer": "Oslo", "category": "extraction", "tags": ["critical"]}
+{"question": "Maya lives in Oslo and works as a baker. What is Maya's job?", "answer": "baker", "category": "extraction"}
+{"question": "Tom lives in Leeds and works as a nurse. Which city does Tom live in?", "answer": "Leeds", "category": "extraction", "tags": ["critical"]}
+{"question": "Tom lives in Leeds and works as a nurse. What is Tom's job?", "answer": "nurse", "category": "extraction"}
+{"question": "Aisha lives in Lagos and works as a pilot. Which city does Aisha live in?", "answer": "Lagos", "category": "extraction"}
+{"question": "Aisha lives in Lagos and works as a pilot. What is Aisha's job?", "answer": "pilot", "category": "extraction"}
+{"question": "Chen lives in Taipei and works as a welder. Which city does Chen live in?", "answer": "Taipei", "category": "extraction"}
+{"question": "Chen lives in Taipei and works as a welder. What is Chen's job?", "answer": "welder", "category": "extraction"}
+{"question": "Elena lives in Porto and works as a lawyer. Which city does Elena live in?", "answer": "Porto", "category": "extraction"}
+{"question": "Elena lives in Porto and works as a lawyer. What is Elena's job?", "answer": "lawyer", "category": "extraction"}
+{"question": "Raj lives in Pune and works as a farmer. Which city does Raj live in?", "answer": "Pune", "category": "extraction"}
+{"question": "Raj lives in Pune and works as a farmer. What is Raj's job?", "answer": "farmer", "category": "extraction"}
+{"question": "Sofia lives in Turin and works as a dentist. Which city does Sofia live in?", "answer": "Turin", "category": "extraction"}
+{"question": "Sofia lives in Turin and works as a dentist. What is Sofia's job?", "answer": "dentist", "category": "extraction"}
+{"question": "Omar lives in Amman and works as a tailor. Which city does Omar live in?", "answer": "Amman", "category": "extraction"}
+{"question": "Omar lives in Amman and works as a tailor. What is Omar's job?", "answer": "tailor", "category": "extraction"}
+{"question": "Greta lives in Bergen and works as a singer. Which city does Greta live in?", "answer": "Bergen", "category": "extraction"}
+{"question": "Greta lives in Bergen and works as a singer. What is Greta's job?", "answer": "singer", "category": "extraction"}
+{"question": "Luis lives in Quito and works as a plumber. Which city does Luis live in?", "answer": "Quito", "category": "extraction"}
+{"question": "Luis lives in Quito and works as a plumber. What is Luis's job?", "answer": "plumber", "category": "extraction"}
+{"question": "Which is heavier, a mouse or an elephant?", "answer": "elephant", "category": "knowledge"}
+{"question": "What colour do you get by mixing blue and yellow?", "answer": "green", "category": "knowledge"}
+{"question": "What is the opposite of hot?", "answer": "cold", "category": "knowledge"}
+{"question": "What is the opposite of empty?", "answer": "full", "category": "knowledge"}
+{"question": "Which season comes after winter?", "answer": "spring", "category": "knowledge"}
+{"question": "Which day comes after Monday?", "answer": "Tuesday", "category": "knowledge"}
+{"question": "Which month comes after June?", "answer": "July", "category": "knowledge"}
+{"question": "What is the chemical symbol for gold?", "answer": "Au", "category": "knowledge"}
+{"question": "What gas do plants absorb from the air: oxygen or carbon dioxide?", "answer": "carbon dioxide", "category": "knowledge"}
+{"question": "Which planet is known as the Red Planet?", "answer": "Mars", "category": "knowledge"}
+{"question": "What is the largest ocean on Earth?", "answer": "Pacific", "category": "knowledge"}
+{"question": "What is the frozen form of water called?", "answer": "ice", "category": "knowledge"}
+{"question": "Who wrote the play Hamlet? Give the surname only.", "answer": "Shakespeare", "category": "knowledge"}
+{"question": "Which animal is known for building dams?", "answer": "beaver", "category": "knowledge"}
+{"question": "What do bees make that people eat?", "answer": "honey", "category": "knowledge"}
+{"question": "Which organ pumps blood around the body?", "answer": "heart", "category": "knowledge"}
+{"question": "What is the first letter of the English alphabet?", "answer": "A", "category": "knowledge"}
+{"question": "Which metal is liquid at room temperature?", "answer": "mercury", "category": "knowledge"}
+{"question": "What is the past tense of 'go'?", "answer": "went", "category": "knowledge"}
+{"question": "What is the plural of 'mouse'?", "answer": "mice", "category": "knowledge"}
+{"question": "Is this review positive or negative? \"The food was wonderful and the staff were kind.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"It broke after one day and nobody replied to me.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"I love this phone, best I have owned.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"A complete waste of money.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"The room was dirty and noisy.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"Fast delivery and great quality.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"I will never come back here.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"An excellent film from start to finish.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"The worst service I have ever had.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"My children adore this game.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"The soup was cold and tasted awful.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"Superb sound for the price.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"The app crashes every time I open it.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"Beautiful garden and a friendly guide.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"The jacket fell apart in the rain.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"Easy to use and works perfectly.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"I regret buying this chair.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"A delightful little bakery.\"", "answer": "positive", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"They lost my luggage and were rude about it.\"", "answer": "negative", "category": "sentiment"}
+{"question": "Is this review positive or negative? \"I would recommend this course to anyone.\"", "answer": "positive", "category": "sentiment"}

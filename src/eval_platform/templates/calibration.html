@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Judge calibration{% endblock %}
+{% block content %}
+<h1>How far to trust the judge</h1>
+<p>{{ report.model }} compared {{ report.pairs }} pairs of MT-Bench answers that people have voted on. Measured {{ report.date }}. Brackets are 95% intervals.</p>
+{% for table in report.tables %}
+<h2>{{ table.title }}</h2>
+<div class="scroll"><table>
+<tr><th>Measure</th>{% for column in table.columns %}<th class="number">{{ column }}</th>{% endfor %}</tr>
+{% for row in table.rows %}
+<tr><td>{{ row.measure }}</td>{% for value, low, high in row["values"] %}<td class="number">{{ "%.3f"|format(value) }} <span class="muted">({{ "%.3f"|format(low) }} to {{ "%.3f"|format(high) }})</span></td>{% endfor %}</tr>
+{% endfor %}
+</table></div>
+{% endfor %}
+<p class="muted">Kappa is agreement corrected for chance: 0 is what luck would give, 1 is perfect. "Clear wins" leaves out ties. Human votes: <a href="https://huggingface.co/datasets/lmsys/mt_bench_human_judgments">MT-Bench human judgments</a> by LMSYS (CC-BY-4.0).</p>
+{% endblock %}

@@ -29,6 +29,28 @@ uv run evals dataset import tests/data/mt_bench_sample.jsonl
 
 The file holds one JSON object per line. Importing the same content again reuses the existing version.
 
+## Run a suite and compare two versions
+
+A suite file such as [`suites/demo/suite.yaml`](suites/demo/suite.yaml) names the dataset, model, prompt, scorer and gate.
+
+```sh
+ollama pull llama3.2:1b
+uv run evals run suites/demo/suite.yaml    # prints the run's id
+uv run evals compare 1 2 --suite suites/demo/suite.yaml
+```
+
+`compare` matches the runs case by case and gives the mean change with a 95% bootstrap interval. It exits with 1 if the gate fails:
+
+- the mean drops past `max_drop` and the whole interval is below 0,
+- any case tagged `critical_tag` scores lower, or
+- a case has a score in only one of the runs.
+
+An interrupted run carries on where it stopped when you run the suite again.
+
+The run list, comparisons and judge calibration are at <http://localhost:8000>, and the read-only API is at <http://localhost:8000/docs>.
+
+On each pull request, [`eval.yml`](.github/workflows/eval.yml) runs the demo suite with the prompt from `main` and the new one, comments the comparison, and fails if the gate fails.
+
 ## Judge answers with a local model
 
 ```sh
@@ -55,6 +77,8 @@ Compares two judge prompts with MT-Bench's human votes on 300 pairs that were no
 v2 showed no gain, so v1 is the default.
 
 ## Attribution
+
+The demo questions in `suites/demo` were written for this project.
 
 `tests/data/mt_bench_sample.jsonl` holds 8 unmodified questions from MT-Bench, part of [FastChat](https://github.com/lm-sys/FastChat) (Apache License 2.0).
 

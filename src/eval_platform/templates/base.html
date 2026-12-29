@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Eval Platform</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d9dce1, #3a3f47); --muted: light-dark(#5b6470, #a0a8b3); --bad: light-dark(#b3261e, #ff8a80); --good: light-dark(#1b6e3a, #7bd89a); }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 72rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+  nav { display: flex; gap: 1.25rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.5rem; margin: 1.5rem 0 .5rem; }
+  h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .75rem .45rem 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .answer { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 12rem; }
+  .muted { color: var(--muted); }
+  .bad { color: var(--bad); }
+  .good { color: var(--good); }
+  form p { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+</style>
+</head>
+<body>
+<nav><a href="/">Runs</a><a href="/calibration">Judge calibration</a><a href="/docs">API</a></nav>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>
