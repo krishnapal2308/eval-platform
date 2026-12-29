@@ -1,7 +1,6 @@
 """How well a pairwise judge agrees with people."""
 
 import math
-import random
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -11,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import aliased
 
+from eval_platform.bootstrap import bootstrap_interval
 from eval_platform.models import HumanLabel, Output, PairwiseJudgment
 
 # Verdicts are "a", "b" or "tie".
@@ -72,12 +72,11 @@ def human_verdicts(pairs: list[CalibrationPair]) -> Verdicts:
     return [two for pair in pairs for two in combinations(pair.votes, 2)]
 
 
-def bootstrap_interval(
+def question_interval(
     pairs: list[CalibrationPair],
     statistic: Callable[[list[CalibrationPair]], float],
-    resamples: int = 1000,
 ) -> tuple[float, float]:
-    """A 95% interval, from recomputing the statistic on resampled data.
+    """A 95% interval, from recomputing the statistic on resampled questions.
 
     Whole questions are resampled, not single pairs: pairs about the same question
     share answers, so treating them as independent would make the interval too narrow.
@@ -85,18 +84,10 @@ def bootstrap_interval(
     by_case = defaultdict(list)
     for pair in pairs:
         by_case[pair.case_id].append(pair)
-    groups = list(by_case.values())
-    rng = random.Random(0)
-    values = []
-    for _ in range(resamples):
-        sample = [
-            pair for group in rng.choices(groups, k=len(groups)) for pair in group
-        ]
-        value = statistic(sample)
-        if not math.isnan(value):
-            values.append(value)
-    values.sort()
-    return values[int(0.025 * len(values))], values[int(0.975 * len(values)) - 1]
+    return bootstrap_interval(
+        list(by_case.values()),
+        lambda groups: statistic([pair for group in groups for pair in group]),
+    )
 
 
 async def load_pairs(

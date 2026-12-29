@@ -13,12 +13,12 @@ from eval_platform.calibration import (
     CalibrationPair,
     Verdicts,
     agreement,
-    bootstrap_interval,
     clear_wins,
     cohen_kappa,
     human_verdicts,
     load_pairs,
     majority,
+    question_interval,
 )
 from eval_platform.judge import judge_pairs
 from eval_platform.mt_bench import import_answers, import_human_votes, sample_pairs
@@ -97,7 +97,7 @@ def share_right(pairs: list[CalibrationPair]) -> float:
 def test_interval_surrounds_the_value_and_narrows_with_more_questions() -> None:
     def width(questions: int) -> float:
         pairs = [make_pair(id, right=id % 4 != 0) for id in range(questions)]
-        low, high = bootstrap_interval(pairs, share_right)
+        low, high = question_interval(pairs, share_right)
         assert low < 0.75 < high
         return high - low
 
@@ -108,8 +108,8 @@ def test_interval_surrounds_the_value_and_narrows_with_more_questions() -> None:
 
 def test_repeating_a_question_adds_no_certainty() -> None:
     once = [make_pair(id, right=id % 4 != 0) for id in range(100)]
-    low, high = bootstrap_interval(once, share_right)
-    assert bootstrap_interval(once * 5, share_right) == pytest.approx((low, high))
+    low, high = question_interval(once, share_right)
+    assert question_interval(once * 5, share_right) == pytest.approx((low, high))
 
 
 def voted(row: dict[str, Any], rater: str, winner: str) -> dict[str, Any]:

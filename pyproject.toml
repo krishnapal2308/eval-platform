@@ -9,6 +9,8 @@ dependencies = [
     "fastapi>=0.168.4",
     "httpx2>=2.18.2",
     "jsonschema>=4.26.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
     "sqlalchemy[asyncio]>=2.1.10",
     "typer>=0.30.2",
     "uvicorn>=0.58.0",
@@ -45,4 +47,5 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "types-jsonschema>=4.26.0.20261224",
+    "types-pyyaml>=6.0.12.20261229",
 ]

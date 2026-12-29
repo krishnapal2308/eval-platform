@@ -19,11 +19,11 @@ from eval_platform.calibration import (
     CalibrationPair,
     Verdicts,
     agreement,
-    bootstrap_interval,
     clear_wins,
     cohen_kappa,
     human_verdicts,
     load_pairs,
+    question_interval,
 )
 from eval_platform.db import database_url
 from eval_platform.judge import PAIRWISE_V1, PAIRWISE_V2, judge_pairs, pairwise_stats
@@ -60,7 +60,7 @@ MEASURES: dict[str, Callable[[Verdicts], float]] = {
 
 
 def show(name: str, pairs: list[CalibrationPair], statistic: Statistic) -> None:
-    low, high = bootstrap_interval(pairs, statistic)
+    low, high = question_interval(pairs, statistic)
     print(f"  {name:<24}{statistic(pairs):7.3f}   [{low:.3f}, {high:.3f}]")
 
 
