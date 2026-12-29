@@ -2,7 +2,7 @@
 dataset: questions.jsonl
 model: llama3.2:1b
 prompt: |-
-  Answer the question with only the answer: one word or number, no explanation.
+  Reply with only the answer, as a single word or number. Do not explain.
 
   Question: {question}
   Answer:
