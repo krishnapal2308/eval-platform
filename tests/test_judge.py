@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from eval_platform.fake_llm import FakeLLM
 from eval_platform.judge import (
+    PAIRWISE_SCHEMA,
+    PAIRWISE_V2,
     JudgeError,
     JudgePrompt,
     PairwiseStats,
@@ -157,6 +159,7 @@ async def test_new_prompt_is_judged_separately(
     prompt = JudgePrompt(
         "v2",
         "{question}\n[Answer A]\n{answer_a}\n[End]\n[Answer B]\n{answer_b}\n[End]",
+        PAIRWISE_SCHEMA,
     )
     new = await judge_pairs(engine, ScriptedJudge("longer"), pairs, FAST, prompt)
 
@@ -233,3 +236,24 @@ async def test_two_judging_sessions_at_once_save_no_duplicates(
         *(judge_pairs(engine, ScriptedJudge("longer"), pairs, FAST) for _ in range(2))
     )
     assert await run_query(engine, "SELECT count(*) FROM pairwise_judgments") == [(10,)]
+
+
+async def test_reference_is_written_without_seeing_the_answers(
+    engine: AsyncEngine, outputs: Outputs
+) -> None:
+    class ReferenceJudge(ScriptedJudge):
+        async def generate(self, prompt: str, params: GenerateParams) -> Response:
+            if params.json_schema is None:
+                self.prompts.append(prompt)
+                return Response("the notes", 1, 1, 1, "stop")
+            return await super().generate(prompt, params)
+
+    judge = ReferenceJudge("tie")
+
+    await judge_pairs(engine, judge, all_pairs(outputs)[:1], FAST, PAIRWISE_V2)
+
+    reference, first, swapped = judge.prompts
+    assert "question 0" in reference
+    assert "short" not in reference.split("[Question]")[1]
+    assert "much longer" not in reference
+    assert "the notes" in first and "the notes" in swapped

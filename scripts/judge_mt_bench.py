@@ -7,12 +7,9 @@ Needs Postgres, Ollama and the judge model. Safe to stop and start again.
 
 import argparse
 import asyncio
-import json
 import logging
 import random
 import time
-from pathlib import Path
-from typing import Any
 
 import httpx2
 from sqlalchemy import select
@@ -21,37 +18,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from eval_platform.db import database_url
 from eval_platform.judge import judge_outputs, judge_pairs, pairwise_stats
 from eval_platform.models import Score
-from eval_platform.mt_bench import import_answers
+from eval_platform.mt_bench import (
+    import_answers,
+    load_human_judgments,
+    sample_pairs,
+)
 from eval_platform.ollama import OllamaClient
 from eval_platform.runner import RunnerConfig
-
-DATA = Path(__file__).parent.parent / "data" / "mt_bench_human_judgments.jsonl"
-ROWS_URL = "https://datasets-server.huggingface.co/rows"
-
-
-async def load_rows() -> list[dict[str, Any]]:
-    """Read the human judgments, downloading them the first time."""
-    if not DATA.exists():
-        rows: list[dict[str, Any]] = []
-        async with httpx2.AsyncClient(timeout=60) as http:
-            total = 1
-            while len(rows) < total:
-                reply = await http.get(
-                    ROWS_URL,
-                    params={
-                        "dataset": "lmsys/mt_bench_human_judgments",
-                        "config": "default",
-                        "split": "human",
-                        "offset": len(rows),
-                        "length": 100,
-                    },
-                )
-                page = reply.raise_for_status().json()
-                total = page["num_rows_total"]
-                rows += [item["row"] for item in page["rows"]]
-        DATA.parent.mkdir(exist_ok=True)
-        DATA.write_text("".join(json.dumps(row) + "\n" for row in rows))
-    return [json.loads(line) for line in DATA.open()]
 
 
 def percent(part: int, whole: int) -> str:
@@ -68,20 +41,12 @@ async def main() -> None:
     logging.basicConfig(level=logging.WARNING)
     config = RunnerConfig(concurrency=args.concurrency)
 
-    rows = await load_rows()
+    rows = load_human_judgments()
     engine = create_async_engine(database_url())
     async with AsyncSession(engine) as session, session.begin():
         ids = await import_answers(session, rows)
 
-    # A fixed seed, and a sample that only grows, so results can be repeated.
-    pairs = sorted(
-        {
-            (row["question_id"], *sorted((row["model_a"], row["model_b"])))
-            for row in rows
-            if row["turn"] == 1
-        }
-    )
-    random.Random(0).shuffle(pairs)
+    pairs = sample_pairs(rows)
     outputs = sorted(ids)
     random.Random(0).shuffle(outputs)
 

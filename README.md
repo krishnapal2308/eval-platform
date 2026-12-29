@@ -38,8 +38,24 @@ uv run python scripts/judge_mt_bench.py --pairs 200 --outputs 48
 
 Compares pairs of MT-Bench answers in both orders and reports how often the verdict changes. Takes about 30 minutes on an Apple M5, and can be stopped and restarted.
 
+## Check the judge against people
+
+```sh
+uv run python scripts/calibrate_judge.py --split test --prompts v1 v2
+```
+
+Compares two judge prompts with MT-Bench's human votes on 300 pairs that were not used to write either prompt. It took about 100 minutes of judging on an Apple M5.
+
+| Measure (95% interval) | v1 | v2, with reference notes |
+| --- | --- | --- |
+| Agreement with the majority vote | 66.0% (60.5 to 71.2) | 63.4% (55.8 to 70.8) |
+| Cohen's kappa | 0.49 (0.41 to 0.56) | 0.45 (0.34 to 0.56) |
+| Agreement when both picked a winner | 89.7% (83.6 to 94.7) | 87.6% (80.4 to 93.5) |
+
+v2 showed no gain, so v1 is the default.
+
 ## Attribution
 
 `tests/data/mt_bench_sample.jsonl` holds 8 unmodified questions from MT-Bench, part of [FastChat](https://github.com/lm-sys/FastChat) (Apache License 2.0).
 
-The judging script downloads [MT-Bench human judgments](https://huggingface.co/datasets/lmsys/mt_bench_human_judgments) by LMSYS (CC-BY-4.0). They are not stored in this repo.
+The judging scripts download [MT-Bench human judgments](https://huggingface.co/datasets/lmsys/mt_bench_human_judgments) by LMSYS (CC-BY-4.0). They are not stored in this repo.
